@@ -21,6 +21,36 @@ const releaseCounterLen = 16
 // up to a multiple of it.
 const releaseCounterStep = 1000
 
+// counterLayout is which of 0xD167's words, numbered from 1, holds which count.
+type counterLayout struct {
+	Mechanical, All int
+}
+
+// r8Layout is how the EOS R8 lays 0xD167 out, and how any body not known to
+// differ is read.
+var r8Layout = counterLayout{Mechanical: 3, All: 4}
+
+// otherLayouts are the bodies known to lay 0xD167 out some other way, by the
+// name they report.
+//
+// The EOS 90D has the two counts the other way round (issue 42, firmware
+// 1.1.1): 16, 1, 8000, 7000. Every photo can't be fewer than the mechanical
+// ones, and another shutter count app gave that camera's count as 7,000 or
+// less. That isn't proof of what word 3 counts, so its reading says not fully
+// tested until the tested list has it.
+var otherLayouts = map[string]counterLayout{
+	"EOS 90D": {Mechanical: 4, All: 3},
+}
+
+// layoutFor is how the body that calls itself model lays 0xD167 out.
+func layoutFor(model string) counterLayout {
+	if layout, ok := otherLayouts[model]; ok {
+		return layout
+	}
+
+	return r8Layout
+}
+
 // eventModel is a body read on the event channel, named by its USB product ID.
 type eventModel struct {
 	Name      string
@@ -29,8 +59,8 @@ type eventModel struct {
 
 // eventModels names bodies read on the event channel by their USB product ID,
 // for the device list and `models`. Every body that lists the event channel is
-// read the same way; whether its reading says tested is up to the tested list
-// (tested.json).
+// sent the same commands, and read the R8's way unless otherLayouts has it;
+// whether its reading says tested is up to the tested list (tested.json).
 //
 // On the EOS R8 (2026-11-04, firmware 1.5.0, docs/R8-PROGRESS.md): word 4 is
 // every photo, electronic included, rounded up to a thousand. It read 22000
@@ -56,24 +86,27 @@ type Range struct {
 	Min, Max uint32
 }
 
-// DecodeReleaseCounter reads 0xD167 the way the EOS R8 lays it out: 16, 1,
-// the mechanical count and then every photo, each rounded up to a thousand.
-// Anything else is refused rather than read some other way.
-func DecodeReleaseCounter(raw []byte) (ReleaseCounter, error) {
+// DecodeReleaseCounter reads 0xD167: 16, 1, then the mechanical count and every
+// photo, in the order layout gives, each rounded up to a thousand. Anything
+// else is refused rather than read some other way, including counts that only
+// make sense in the other order.
+func DecodeReleaseCounter(raw []byte, layout counterLayout) (ReleaseCounter, error) {
 	if len(raw) != releaseCounterLen {
 		return ReleaseCounter{}, fmt.Errorf("0xd167 is %d bytes, not %d: %s", len(raw), releaseCounterLen, hex.EncodeToString(raw))
 	}
 
-	word := func(i int) uint32 { return binary.LittleEndian.Uint32(raw[4*i:]) }
+	word := func(n int) uint32 { return binary.LittleEndian.Uint32(raw[4*(n-1):]) }
 
-	if word(0) != releaseCounterLen || word(1) != 1 {
+	if word(1) != releaseCounterLen || word(2) != 1 {
 		return ReleaseCounter{}, fmt.Errorf("0xd167 doesn't start 16, 1: %s", hex.EncodeToString(raw))
 	}
 
-	mechanical, all := word(2), word(3)
+	mechanical, all := word(layout.Mechanical), word(layout.All)
 
 	if mechanical%releaseCounterStep != 0 || all%releaseCounterStep != 0 || mechanical > all {
-		return ReleaseCounter{}, fmt.Errorf("0xd167 words 3 and 4 aren't two rising multiples of 1,000: %d, %d", mechanical, all)
+		return ReleaseCounter{}, fmt.Errorf(
+			"0xd167 words 3 and 4 aren't multiples of 1,000 with word %d, every photo, the larger: %d, %d",
+			layout.All, word(3), word(4))
 	}
 
 	out := ReleaseCounter{Mechanical: roundedUp(mechanical), All: roundedUp(all)}
@@ -104,7 +137,7 @@ const releaseCounterNote = `  The camera keeps these counts in thousands, rounde
 
 // readReleaseCounter reads 0xD167 off the event channel. On a body the tested
 // list doesn't have with this method, a camera that doesn't report 0xD167 in
-// the R8's layout is one that can't be read yet.
+// the layout expected of it is one that can't be read yet.
 func (r *Reader) readReleaseCounter(device *ptp.Device, camera ptp.DeviceInfo, reading *manufacturers.Reading) error {
 	isTested := r.tested.Has(reading.Model, MethodEventChannel)
 
@@ -135,7 +168,14 @@ func (r *Reader) readReleaseCounter(device *ptp.Device, camera ptp.DeviceInfo, r
 
 	reading.Steps = append(reading.Steps, "0xd167: "+hex.EncodeToString(raw))
 
-	counts, err := DecodeReleaseCounter(raw)
+	layout := layoutFor(reading.Model)
+	if layout != r8Layout {
+		reading.Steps = append(reading.Steps, fmt.Sprintf(
+			"read the %s's way: word %d as every photo, word %d as the mechanical shutter",
+			reading.Model, layout.All, layout.Mechanical))
+	}
+
+	counts, err := DecodeReleaseCounter(raw, layout)
 	if err != nil {
 		return r.notYet(reading.Model, MethodEventChannel, err)
 	}
@@ -150,9 +190,9 @@ func (r *Reader) readReleaseCounter(device *ptp.Device, camera ptp.DeviceInfo, r
 	reading.Method = MethodEventChannel
 	reading.Note = releaseCounterNote
 	reading.Counters = []manufacturers.Counter{
-		counter("Mechanical shutter", "0xd167 word 3", counts.Mechanical),
-		counter("Electronic shutter", "word 4 less word 3", counts.Electronic),
-		counter("All photos", "0xd167 word 4", counts.All),
+		counter("Mechanical shutter", fmt.Sprintf("0xd167 word %d", layout.Mechanical), counts.Mechanical),
+		counter("Electronic shutter", fmt.Sprintf("word %d less word %d", layout.All, layout.Mechanical), counts.Electronic),
+		counter("All photos", fmt.Sprintf("0xd167 word %d", layout.All), counts.All),
 	}
 
 	return nil

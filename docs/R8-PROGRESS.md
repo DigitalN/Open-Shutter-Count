@@ -107,7 +107,7 @@ How word 3 and word 4 were identified:
 - libgphoto2's EOS R and M50 Mark II dumps (`camlibs/ptp2/cameras/`) carry
   property 0xD167, EOS_ShutterReleaseCounter, in the event channel's first
   batch: 16 bytes, four LE u32 words. EOS R: 16, 1, 4000, 35000 and
-  16, 1, 5000, 86000. M50 Mark II: 16, 1, 1000, 1000. What words 3 and 4
+  16, 1, 5000, 87000. M50 Mark II: 16, 1, 1000, 1000. What words 3 and 4
   count is not established.
 - exiftool reads `ShutterCount` from CameraInfo offset 0x0d29 for the R6 Mark
   II, R8 and R50, noted as electronic plus mechanical.
@@ -134,9 +134,27 @@ How word 3 and word 4 were identified:
 
 - The Terminal window closing after Return (`Find Shutter Count.command`)
   hasn't been confirmed working.
-- Other bodies that list the event channel (RF bodies, the 90D, newer EOS M)
-  are now read the R8's way, labelled not fully tested. Their logs will show
-  whether they lay 0xD167 out the same way. libgphoto2's EOS M100 dump has
+- The 90D has 0xD167's two counts the other way round (issue 42, 2026-12-07,
+  firmware 1.1.1, app 0.5.8): 16, 1, 8000, 7000. Read the R8's way that's more
+  mechanical photos than photos, so 0.5.8 refused it. It's now read with word 4
+  mechanical and word 3 every photo, on the 90D only, labelled not fully tested.
+  Why:
+  - Another shutter count app gave that camera as 7,000 or less, which is word 4,
+    and the seller's figure agreed.
+  - Which app isn't known, but the two that support the 90D both lead with the
+    mechanical count: DIRE Studio's ShutterCount (its FAQ, and an electronic
+    count for the 90D in its release notes) and camerashuttercount (sample 90D
+    cards such as mechanical ≤69,000, electronic ~21,000).
+  - If word 4 is mechanical, word 3 is the larger, so it can be every photo.
+  - Not proven. Word 3 could count shutter movements that take no photo, such as
+    Live View and video. libgphoto2's 90D dump is 1000 and 1000, which fits either
+    order.
+  - It goes on the tested list once the reporter confirms the new version's counts.
+  - libgphoto2's EOS R dump (5000, 87000) only fits the R8's order, so the 90D's
+    isn't used for anything else.
+- Other bodies that list the event channel (RF bodies, newer EOS M) are now
+  read the R8's way, labelled not fully tested. Their logs will show whether they
+  lay 0xD167 out the same way. libgphoto2's EOS M100 dump has
   word 3 as 0xffffffff, which the decoder refuses, so the M100 ends as "can't
   read yet".
 - Nothing has been reported upstream.

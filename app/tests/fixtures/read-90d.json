@@ -1,7 +1,7 @@
 {
   "device": {
     "vendor_id": "04a9",
-    "product_id": "3295",
+    "product_id": "32ea",
     "product": "Canon Digital Camera",
     "path": "usb:001:002"
   },
@@ -32,26 +32,27 @@
   "counters": [
     {
       "label": "Mechanical shutter",
-      "location": "0xd167 word 3",
-      "value": 1000,
+      "location": "0xd167 word 4",
+      "value": 7000,
       "range": true,
-      "min": 1,
-      "raw": "1000000001000000e8030000e8030000"
+      "min": 6001,
+      "raw": "1000000001000000401f0000581b0000"
     },
     {
       "label": "Electronic shutter",
-      "location": "word 4 less word 3",
-      "value": 999,
+      "location": "word 3 less word 4",
+      "value": 1999,
       "range": true,
-      "raw": "1000000001000000e8030000e8030000"
+      "min": 1,
+      "raw": "1000000001000000401f0000581b0000"
     },
     {
       "label": "All photos",
-      "location": "0xd167 word 4",
-      "value": 1000,
+      "location": "0xd167 word 3",
+      "value": 8000,
       "range": true,
-      "min": 1,
-      "raw": "1000000001000000e8030000e8030000"
+      "min": 7001,
+      "raw": "1000000001000000401f0000581b0000"
     }
   ],
   "steps": [
@@ -70,7 +71,8 @@
     "SetRemoteMode(1): OK",
     "SetEventMode(0): OK",
     "0xd1af (serial number): reported",
-    "0xd167: 1000000001000000e8030000e8030000"
+    "0xd167: 1000000001000000401f0000581b0000",
+    "read the EOS 90D's way: word 3 as every photo, word 4 as the mechanical shutter"
   ],
   "tested_list": {
     "source": "built in",

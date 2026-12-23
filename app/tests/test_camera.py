@@ -125,7 +125,11 @@ def test_an_ef_body_and_a_90d_read_as_not_fully_tested(fixture):
 
     d90 = summarize(fixture("read-90d.json"))
     assert d90["ok"] and not d90["tested"]
-    assert d90["counters"][0]["text"] == "1 to 1,000"
+    assert [(c["label"], c["text"]) for c in d90["counters"]] == [
+        ("Mechanical shutter", "6,001 to 7,000"),
+        ("Electronic shutter", "1 to 1,999"),
+        ("All photos", "7,001 to 8,000"),
+    ]
 
 
 def test_a_camera_that_cant_be_read_yet(fixture):

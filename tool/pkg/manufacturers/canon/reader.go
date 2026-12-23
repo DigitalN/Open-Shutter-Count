@@ -129,8 +129,9 @@ func (r *Reader) Models() []manufacturers.Model {
 //     0x9052 and 0x9053 (EF DSLRs up to about DIGIC 7), read at the 5D Mark
 //     IV's addresses;
 //  3. property 0xD167 on the event channel, on any body that lists it (RF
-//     bodies, the 90D, newer EOS M), read the way the EOS R8 lays it out. A body
-//     that lists both is tried here when the factory channel gave nothing.
+//     bodies, the 90D, newer EOS M), read the way the EOS R8 lays it out, or
+//     for the 90D the other way round (layoutFor). A body that lists both is
+//     tried here when the factory channel gave nothing.
 //
 // Anything else gets manufacturers.ErrNotSupported, having been sent nothing
 // but the standard property read. A reading says tested when the tested list

@@ -115,16 +115,28 @@ func TestAnotherRFBodyWithoutThePropertyCantBeReadYet(t *testing.T) {
 
 func TestA90DIsReadThroughTheEventChannel(t *testing.T) {
 	// An EF body that, like the R8, lists the event channel and not the
-	// factory channel (libgphoto2's 90D dump). It hung on MonOpen upstream.
+	// factory channel (libgphoto2's 90D dump, issue 42). It hung on MonOpen
+	// upstream. It has 0xD167's two counts the other way round.
 	info := r8Info
 	info.Model = "Canon EOS 90D"
 
-	cam := eventCamera(t, []byte{0x10, 0, 0, 0, 0x01, 0, 0, 0, 0xe8, 0x03, 0, 0, 0xe8, 0x03, 0, 0})
-
-	reading, err := read(t, cam, 0x3295, info)
+	reading, err := read(t, eventCamera(t, d90D167), 0x32ea, info)
 	require.NoError(t, err)
 	assert.Equal(t, MethodEventChannel, reading.Method)
 	assert.False(t, reading.Confirmed)
+	require.Len(t, reading.Counters, 3)
+
+	mech, elec, all := reading.Counters[0], reading.Counters[1], reading.Counters[2]
+	assert.Equal(t,
+		[]any{"Mechanical shutter", "0xd167 word 4", uint32(6001), uint32(7000)},
+		[]any{mech.Label, mech.Location, mech.Min, mech.Value})
+	assert.Equal(t,
+		[]any{"Electronic shutter", "word 3 less word 4", uint32(1), uint32(1999)},
+		[]any{elec.Label, elec.Location, elec.Min, elec.Value})
+	assert.Equal(t,
+		[]any{"All photos", "0xd167 word 3", uint32(7001), uint32(8000)},
+		[]any{all.Label, all.Location, all.Min, all.Value})
+	assert.Contains(t, reading.Steps, "read the EOS 90D's way: word 3 as every photo, word 4 as the mechanical shutter")
 }
 
 func TestABodyThatListsNeitherChannelIsOnlyAskedTheStandardProperty(t *testing.T) {

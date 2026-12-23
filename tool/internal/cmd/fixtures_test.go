@@ -244,6 +244,9 @@ func readFixtureWith(t *testing.T, cam usb.Device, testedListPath string) (readO
 // r8D167 is what the maintainer's EOS R8 reported after the 2026-11-04 test.
 var r8D167 = []byte{0x10, 0, 0, 0, 0x01, 0, 0, 0, 0xd0, 0x07, 0, 0, 0xf0, 0x55, 0, 0}
 
+// d90D167 is what the EOS 90D in issue 42 reported.
+var d90D167 = []byte{0x10, 0, 0, 0, 0x01, 0, 0, 0, 0x40, 0x1f, 0, 0, 0x58, 0x1b, 0, 0}
+
 func TestAppFixtures(t *testing.T) {
 	thousand := []byte{0x10, 0, 0, 0, 0x01, 0, 0, 0, 0xe8, 0x03, 0, 0, 0xe8, 0x03, 0, 0}
 
@@ -252,12 +255,13 @@ func TestAppFixtures(t *testing.T) {
 	require.Nil(t, r8Out.Error)
 	require.Equal(t, fakeBodyID, r8Out.Reading.SerialNumber, "the app shows the body's serial number")
 
-	// libgphoto2's R6 and 90D dumps: 1000 and 1000. The 90D is an EF body
-	// that lists the event channel and not the factory channel.
+	// libgphoto2's R6 dump: 1000 and 1000.
 	r6Out, _ := readFixture(t, fakeCamera(t, "Canon EOS R6", 0x32f5, eventChannel, thousand))
 	require.Nil(t, r6Out.Error)
 
-	d90Out, _ := readFixture(t, fakeCamera(t, "Canon EOS 90D", 0x3295, eventChannel, thousand))
+	// Issue 42's 90D: 8000 and 7000, the R8's counts the other way round. It's
+	// an EF body that lists the event channel and not the factory channel.
+	d90Out, _ := readFixture(t, fakeCamera(t, "Canon EOS 90D", 0x32ea, eventChannel, d90D167))
 	require.Nil(t, d90Out.Error)
 
 	// An EF body that lists the factory channel, as libgphoto2's 80D dump
