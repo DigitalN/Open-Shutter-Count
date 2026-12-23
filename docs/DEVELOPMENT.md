@@ -160,6 +160,10 @@ Run the steps one at a time, and read each result before a step that can't be un
   team `XT4LT7MS6Y`, the same as Mac Engine Room's. Installed copies refuse updates
   signed by any other team.
 - [ ] The README matches what's shipping.
+- [ ] `docs/THIRD-PARTY-NOTICES` matches what the build bundles, if `python3 --version`
+  isn't the Python it names or `app/requirements.txt` changed: the Python license, the
+  libraries in the app's `Contents/Frameworks`, the ones built into Python's modules
+  (Expat, libmpdec, liblzma), and the Python packages.
 
 ### Build and check the disk image
 
