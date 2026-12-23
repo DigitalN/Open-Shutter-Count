@@ -65,7 +65,8 @@ camera lists in GetDeviceInfo:
   sends (SetRemoteMode, SetEventMode, GetEvent, and RequestDevicePropValue for
   0xD167 and then 0xD1AF, the serial number on the body, if the camera didn't
   report them), on any body that lists them: RF bodies, the 90D, newer EOS M. 0xD167
-  is read the way the R8 lays it out. A body that lists both is tried here if
+  is read the way the R8 lays it out, or on the 90D with its two counts the other way
+  round (issue 42). A body that lists both is tried here if
   the factory channel gives nothing;
 - a body that lists neither is sent nothing more, and reported as one that
   can't be read yet.

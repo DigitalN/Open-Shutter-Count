@@ -108,6 +108,9 @@ while keeping the factory channel away from the 90D:
    about DIGIC 7): the factory channel, at the 5D Mark IV's addresses.
 3. A body that lists the event channel (RF bodies, the 90D, newer EOS M): 0xD167
    the R8's way. The maintainer approved this for non-RF bodies the same day.
+   The 90D alone is read with its two counts the other way round (the maintainer's
+   choice on 2026-12-23, from issue 42; R8-PROGRESS.md has the evidence). Any other
+   body whose counts only make sense that way round is still refused.
 4. Anything else: "can't read this camera yet, please send the log".
 
 Only the R8 and the 5D Mark IV say tested. The rule as first agreed:

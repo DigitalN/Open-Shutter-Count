@@ -29,7 +29,8 @@ Free and open source.
 | Camera | What it reads |
 |---|---|
 | Other EF DSLRs that list Canon's factory channel (7D Mark II, 5DS R, 80D, 77D and so on) | Read the way the 5D Mark IV is |
-| RF bodies, and newer bodies that report the R8's counter (90D, EOS M50 Mark II, M6 Mark II) | Read the way the R8 is |
+| RF bodies, and newer bodies that report the R8's counter (EOS M50 Mark II, M6 Mark II) | Read the way the R8 is |
+| Canon 90D | The R8's counter, with its mechanical and total counts the other way round |
 | Anything else | Can't be read yet. Click Open an Issue in the app, and it can be worked out. |
 
 ## Install
